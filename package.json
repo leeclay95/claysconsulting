@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@cloudflare/vitest-pool-workers": "0.20.3",
+    "@cloudflare/vitest-plugin": "^1.13.0",
     "astro": "^7.2.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.10",
