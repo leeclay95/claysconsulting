@@ -52,7 +52,7 @@
       if (!raf && !document.hidden) raf = requestAnimationFrame(render);
     }
 
-    function setHover(next) {
+    function setHover(next: boolean) {
       if (next === hovering) return;
       hovering = next;
       ring.classList.toggle('is-hovering', next);
