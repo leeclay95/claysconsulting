@@ -1,0 +1,221 @@
+---
+// Neon cursor — a three-layer pointer (dot / ring / halo) that follows the mouse.
+//
+// The site's design spec deliberately keeps the theme in colour, monospace and
+// density rather than effects, so this is opt-in and gated behind
+// `features.neonCursor` in src/config.ts. It is the one piece of motion on the
+// page and is meant to stay subtle: a crimson dot with a lagging ring and a soft
+// crimson/amber halo, using the existing --accent / --warning tokens.
+//
+// It is client-side only (vanilla JS, no framework) and never renders anything
+// into the static HTML — the three <div>s are created at runtime and appended to
+// <body>. It disables itself on touch pointers and under prefers-reduced-motion,
+// so the native cursor is the fallback everywhere the effect cannot be seen.
+---
+
+<script>
+  (function () {
+    // Never run on touch-only devices, or for users who asked for reduced motion.
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Elements that grow/highlight the cursor on hover.
+    const INTERACTIVE =
+      'a, button, input, textarea, select, summary, [role="button"], [role="link"]';
+
+    const dot = document.createElement('div');
+    const ring = document.createElement('div');
+    const halo = document.createElement('div');
+    dot.className = 'cc-cursor cc-cursor--dot';
+    ring.className = 'cc-cursor cc-cursor--ring';
+    halo.className = 'cc-cursor cc-cursor--halo';
+
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    let hovering = false;
+    let clicking = false;
+    let raf = 0;
+
+    function render() {
+      raf = 0;
+      // The dot tracks instantly; the ring and halo lag via their CSS
+      // `transition: transform`, so only position/scale are set here.
+      const dotScale = clicking ? 0.8 : 1;
+      const ringScale = hovering ? 1.5 : clicking ? 0.85 : 1;
+      const haloScale = hovering ? 1.7 : clicking ? 0.85 : 1;
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${dotScale})`;
+      ring.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${ringScale})`;
+      halo.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${haloScale})`;
+    }
+
+    function wake() {
+      if (!raf && !document.hidden) raf = requestAnimationFrame(render);
+    }
+
+    function setHover(next) {
+      if (next === hovering) return;
+      hovering = next;
+      ring.classList.toggle('is-hovering', next);
+      halo.classList.toggle('is-hovering', next);
+    }
+
+    document.addEventListener(
+      'mousemove',
+      (e) => {
+        x = e.clientX;
+        y = e.clientY;
+        const t = e.target;
+        setHover(t instanceof Element && t.closest(INTERACTIVE) !== null);
+        wake();
+      },
+      { passive: true },
+    );
+
+    document.addEventListener('mousedown', () => {
+      clicking = true;
+      wake();
+    });
+    document.addEventListener('mouseup', () => {
+      clicking = false;
+      wake();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) wake();
+    });
+
+    const mount = () => {
+      document.body.appendChild(dot);
+      document.body.appendChild(ring);
+      document.body.appendChild(halo);
+      wake();
+    };
+    if (document.body) mount();
+    else document.addEventListener('DOMContentLoaded', mount, { once: true });
+  })();
+</script>
+
+<style is:global>
+  /* Palette derived from the semantic tokens in styles/tokens.css: crimson is
+     the offensive-security accent, amber is the compliance/severity colour. */
+  :root {
+    --cc-core: #ffffff;
+    --cc-core-glow-1: rgba(255, 255, 255, 0.85);
+    --cc-core-glow-2: rgba(255, 107, 115, 0.9);
+    --cc-ring: #ff3b47;
+    --cc-ring-glow-1: rgba(255, 59, 71, 0.85);
+    --cc-ring-glow-2: rgba(255, 59, 71, 0.45);
+    --cc-halo-1: rgba(255, 59, 71, 0.5);
+    --cc-halo-2: rgba(255, 178, 36, 0.25);
+    --cc-link: #ff6b73;
+    --cc-link-halo: #ffb224;
+  }
+
+  /* Only hide the native cursor when the custom one actually exists — the JS
+     installs it under the exact same media conditions. */
+  @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    html,
+    body {
+      cursor: none;
+    }
+
+    /* Links and controls default to pointer/auto in the UA stylesheet; silence
+       them so the neon cursor is the only pointer over interactive elements. */
+    a,
+    button,
+    summary,
+    select,
+    [role='button'],
+    [role='link'] {
+      cursor: none !important;
+    }
+
+    /* Text keeps the I-beam so typing, caret placement and selection stay
+       natural; the neon cursor still renders alongside it. */
+    input,
+    textarea,
+    [contenteditable='true'],
+    p,
+    li,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    blockquote,
+    code,
+    pre,
+    td,
+    th {
+      cursor: text;
+    }
+  }
+
+  .cc-cursor {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    z-index: 9999;
+    will-change: transform;
+  }
+
+  .cc-cursor--dot {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: var(--cc-core);
+    box-shadow:
+      0 0 6px var(--cc-core-glow-1),
+      0 0 12px var(--cc-core-glow-2);
+  }
+
+  .cc-cursor--ring {
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border: 2px solid var(--cc-ring);
+    box-shadow:
+      0 0 10px var(--cc-ring-glow-1),
+      0 0 22px var(--cc-ring-glow-2);
+    /* The ring trails the dot by this transform transition, not by JS easing. */
+    transition:
+      transform 0.16s ease-out,
+      border-color 0.16s ease-out,
+      box-shadow 0.16s ease-out;
+  }
+
+  .cc-cursor--halo {
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    background: radial-gradient(
+      circle,
+      var(--cc-halo-1) 0%,
+      var(--cc-halo-2) 45%,
+      transparent 72%
+    );
+    filter: blur(2px);
+    mix-blend-mode: screen;
+    transition:
+      transform 0.2s ease-out,
+      background 0.2s ease-out;
+  }
+
+  .cc-cursor--ring.is-hovering {
+    border-color: var(--cc-link);
+    box-shadow:
+      0 0 10px var(--cc-link),
+      0 0 22px color-mix(in srgb, var(--cc-link) 55%, transparent);
+  }
+
+  .cc-cursor--halo.is-hovering {
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--cc-link) 70%, transparent) 0%,
+      color-mix(in srgb, var(--cc-link-halo) 45%, transparent) 45%,
+      transparent 72%
+    );
+  }
+</style>

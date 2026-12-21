@@ -1,6 +1,7 @@
 ---
 import '../styles/tokens.css';
-import { sections, site } from '../config';
+import NeonCursor from '../components/NeonCursor.astro';
+import { features, sections, site } from '../config';
 
 interface Props {
   title: string;
@@ -67,6 +68,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
         </p>
       </div>
     </footer>
+
+    {features.neonCursor && <NeonCursor />}
 
     <style>
       .hdr {

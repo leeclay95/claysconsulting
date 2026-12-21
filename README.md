@@ -74,6 +74,7 @@ exist yet and an empty portfolio grid is worse than no grid:
 capabilityMap: false   // capability map — component not yet built
 projects: false        // projects grid — add entries to data/projects.json
 contactForm: false     // contact form — needs a mail provider configured
+neonCursor: true       // neon mouse cursor — the one pointer effect on the site
 ```
 
 Section numbers in the headings are derived from the enabled list in
@@ -139,3 +140,9 @@ spacing are disciplined, and as amateur when they lean on effects.
 
 Color is semantic: crimson marks offensive work, amber marks compliance and
 severity, neutral marks architecture.
+
+The one deliberate exception to "not in effects" is a neon mouse cursor
+(`features.neonCursor`): a crimson dot with a lagging ring and a soft halo that
+follow the pointer. It is the only motion on the page, is drawn from the
+semantic palette above, and disables itself on touch pointers and under
+`prefers-reduced-motion` — set the flag to `false` to drop it entirely.

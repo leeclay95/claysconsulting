@@ -16,6 +16,11 @@ export const features = {
    * accepting a submission it cannot deliver.
    */
   contactForm: true,
+  /**
+   * Neon mouse cursor (dot + lagging ring + halo), the one piece of pointer
+   * motion on the site. Self-disables on touch pointers and reduced motion.
+   */
+  neonCursor: true,
 } as const;
 
 /**
